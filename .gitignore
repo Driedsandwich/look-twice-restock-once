@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+/.venv/
+/saved-run/
+/my-shelf/
+.env
