@@ -78,7 +78,7 @@ We have tried this on one shelf only.
 - `camera_only_alerts` lists every slot that the fixed camera did not see in stock. `false_alarms_avoided` lists those of them that turned out to be in stock. Neither is a list of tickets.
 - Exit code 0 means every slot was read. 3 means some slots are `unknown`. The tickets are valid with both.
 - Exit code 2 means the input is wrong. For a problem in the files, the JSON object is `{"error": "..."}`. For wrong arguments, there is no JSON, only the usage and an error message on stderr.
-- If `simulate.py` fails during a run, it gives 1 and prints no JSON. If it is ended with SIGTERM during a run, it stops the simulation first and gives 143.
+- If `simulate.py` fails during a run, it gives 1 and prints no JSON. If it is ended with SIGTERM during a run, it tries to stop the simulation first and gives 143.
 - Do not treat `unknown` as empty. It means the program could not read the slot in any photo.
 - `shelf.json` says where the slots are. `stock.json` says what belongs in them. If a slot gets a different product, learn its colours again.
 
