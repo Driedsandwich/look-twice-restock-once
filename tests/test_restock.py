@@ -40,6 +40,15 @@ class RestockTests(unittest.TestCase):
         self.assertEqual(result["restock"], [{"slot": "A3", "sku": "green-box"}])
         self.assertEqual(result["unknown"], ["A1"])
 
+    def test_second_shelf_is_settled_by_one_robot_photo(self):
+        code, result = call(EXAMPLE.parent / "second-shelf")
+        self.assertEqual(code, 0)
+        self.assertEqual(result["camera_only_alerts"], ["L2", "L3", "M2", "M3", "T1"])
+        self.assertEqual(result["false_alarms_avoided"], ["L2", "L3", "M2"])
+        self.assertEqual([ticket["slot"] for ticket in result["restock"]], ["M3", "T1"])
+        self.assertEqual(result["evidence"]["T1"], "camera")
+        self.assertEqual([visit["viewpoint"] for visit in result["visits"]], ["right"])
+
     def test_the_ticket_uses_the_stock_list(self):
         self.edit("stock", lambda stock: stock.update(A3="oat milk"))
         self.assertEqual(call(self.folder)[1]["restock"], [{"slot": "A3", "sku": "oat milk"}])

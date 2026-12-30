@@ -4,7 +4,7 @@ Boxes in front of a shelf hide some slots from a fixed camera. This program send
 
 ![The result of the demo: A2 is in stock and gets no ticket, A3 is empty and gets a restock ticket, A1 is unknown and is left for a person](docs/result.png)
 
-Video (55 seconds, captions, no sound): https://youtu.be/C_j2yL0OrX4
+Video (72 seconds, captions, no sound): https://youtu.be/tUqaosV5rek
 
 ## Try it without a robot
 
@@ -23,13 +23,25 @@ In this saved run, the fixed camera's photo leaves three slots unread. The resul
 | A2 | blocked | product is there | no ticket |
 | A3 | blocked | empty | restock |
 
-The photos in `examples/` come from a run in a Cyberwave MuJoCo simulation. In that run, this program chose the stops and walked a Unitree Go2 to them. We set the scene up so that only A3 is empty.
+There is a saved run of a second shelf too, with other slots, products and boxes. There the fixed camera's photo leaves four slots unread, and one photo from the robot settles all four. The result has two tickets and the exit code is 0.
+
+```
+python restock.py examples/second-shelf
+```
+
+| Slot | Fixed camera | Robot's photo | Result |
+|---|---|---|---|
+| T1 | empty | not needed | restock |
+| L2, L3, M2 | blocked | product is there | no ticket |
+| M3 | blocked | empty | restock |
+
+The photos in `examples/` come from two runs in Cyberwave MuJoCo simulations. In those runs, this program chose the stops and walked a Unitree Go2 to them. We set the scenes up so that only A3 is empty on the first shelf, and only T1 and M3 on the second.
 
 ## Run it in a Cyberwave simulation
 
 You need a Cyberwave account and an environment with no real devices attached. That environment needs a Unitree Go2 named `dog`, a camera named `ceiling-cam`, and your shelf. A simulation uses credits.
 
-The files in `examples/three-doubts` fit our own shelf, and its 3D files are not in this repository. Make a folder for your shelf first, as the next section shows. In the command below it is `my-shelf`. `ENVIRONMENT_ID` is the environment's `uuid` in the Cyberwave Python SDK.
+The files in `examples/` fit our own two shelves, and their 3D files are not in this repository. Make a folder for your shelf first, as the next section shows. In the command below it is `my-shelf`. `ENVIRONMENT_ID` is the environment's `uuid` in the Cyberwave Python SDK.
 
 ```
 pip install cyberwave==0.7.8 pillow
@@ -65,7 +77,7 @@ with open("my-shelf/colours.json", "w") as file:
 - `full` and `empty` are the fixed camera's photos. `full_left` and `empty_left` are the robot's photos from the viewpoint `left`. Load them as Pillow RGB images.
 - `view` and `empty_view` say where the robot's camera was for `full_left` and `empty_left`. Get each one with `live.eye_view(dog.get_pose(), live.GO2_EYE)` when you take the photo. `dog` is the Go2's twin in the Cyberwave Python SDK.
 
-We have tried this on one shelf only.
+We have done this for two shelves, both our own.
 
 ## For scripts and AI agents
 
@@ -85,14 +97,16 @@ We have tried this on one shelf only.
 ## How it works
 
 1. `look.py` compares the colour of each slot's front with the colours of the full slot and the empty slot. Each sampled point counts for the closer of the two, if it is close enough. The slot is read as full or empty when at least 60% of all the points agree. For a robot photo, the answer must also stay the same if the aim is slightly off. Otherwise, the slot stays unread. A box may be in the way, or the slot may be cut off at the edge of the photo.
-2. `stops.py` picks the next stop from the viewpoints listed in `shelf.json`. From the positions in that file, it works out which viewpoint should show the most unread slots. If two are equal, it picks the one nearer to where the robot started or took its last photo. The example has three viewpoints. The program is not told where the boxes are: the list of known obstacles, `occluders`, is empty. If a photo leaves a slot unread, the program can try another viewpoint.
+2. `stops.py` picks the next stop from the viewpoints listed in `shelf.json`. From the positions in that file, it works out which viewpoint should show the most unread slots. If two are equal, it picks the one nearer to where the robot started or took its last photo. The first example has three viewpoints and the second has two. The program is not told where the boxes are: the list of known obstacles, `occluders`, is empty. If a photo leaves a slot unread, the program can try another viewpoint.
 3. `patrol.py` sends the robot to that stop and reads its photo. It stops when every slot is read, when no untried viewpoint is expected to show an unread slot, or after 10 viewpoints. A stop that the robot did not reach counts as tried.
 4. `live.py` walks the robot in Cyberwave by turning and stepping while watching the robot's pose. It takes a photo when the robot stands still, and compares the pose before and after. The photo counts only if the robot moved by no more than 2 cm and 1 degree. It uses the pose to find the slots in the photo. Cyberwave numbers its photos and can return an old one, so `live.py` also checks that the numbers go up. If the robot stopped more than 25 cm from the viewpoint, it walks there again. The robot has about 90 seconds to reach each viewpoint and take the photo. In the second half of that time, `live.py` accepts a stop within 50 cm of the viewpoint.
 5. `simulate.py` starts the simulation, runs the check, and ends the simulation. If the robot does not stand up, it starts the simulation once more, but only after Cyberwave reports that the first one has ended.
 
 ## What the simulation runs showed
 
-We ran the example scene 27 times in Cyberwave's MuJoCo simulation on 25, 26 and 28 December 2026. We changed the code between groups of runs, so the 27 runs are not one test of one version. The code here is the version of the last five runs.
+### First shelf
+
+We ran the scene in `examples/three-doubts` 27 times in Cyberwave's MuJoCo simulation on 25, 26 and 28 December 2026. We changed the code between groups of runs, so the 27 runs are not one test of one version. The code here is the version of the last five runs, and of all the runs with the second shelf.
 
 - 22 runs finished. Each wrote one ticket for A3, the one slot that was empty.
 - 5 runs ended early and printed no result. In one, the robot never stood up. In four, it reached a viewpoint but could not settle in the right direction before the time ran out, so there was no photo from there.
@@ -111,7 +125,13 @@ Between the fourth and fifth run of the third group, we also changed how the pro
 
 The 27 runs do not include three others. Two stopped early because of a mistake in the separate script we used to film the robot. In the third, we made the program act as if the robot had not stood up, to test the restart. The restart worked.
 
-This is one scene with one shelf. It does not say how often the check would be right in a real shop.
+### Second shelf
+
+On 30 December 2026 we built the scene in `examples/second-shelf` and ran it six times without changing the code. All six runs finished, each with one stop and the same two tickets, for T1 and M3. No slot stayed `unknown`. Between the fifth and sixth run we moved the camera that films the robot, because the boxes hid the robot from it. The program does not use that camera.
+
+We had to change the shelf before these runs. In a first draft, the back of the shelf was cream, close to the colour of cardboard. We tested that draft on our own computer with images from plain MuJoCo, not from Cyberwave. In every one of those tests, the program took the boxes in front of L3 for an empty slot and wrote a wrong ticket. We made the back of the shelf blue-grey. After that, 400 more tests of the same kind gave no wrong ticket, and M3 stayed `unknown` in four of them. The program still has this weakness: see the limits below.
+
+These are two scenes that we made ourselves. They do not say how often the check would be right in a real shop.
 
 ## Limits
 
@@ -124,7 +144,7 @@ This is one scene with one shelf. It does not say how often the check would be r
 
 ## Licence
 
-The code is under the MIT licence. The photos in `examples/` are pictures from our own simulation run. They show the Unitree Go2 from Cyberwave's catalogue. Its 3D model is not in this repository and is not ours to license.
+The code is under the MIT licence. The photos in `examples/` are pictures from our own simulation runs. Some of them show the Unitree Go2 from Cyberwave's catalogue. Its 3D model is not in this repository and is not ours to license.
 
 ## Thanks
 
